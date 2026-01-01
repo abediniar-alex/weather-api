@@ -1,0 +1,192 @@
+﻿openapi: 3.0.3
+info:
+  title: Weather API
+  description: REST API for fetching and storing weather data using OpenWeatherMap
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Weather:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cityName:
+          type: string
+        country:
+          type: string
+        temperature:
+          type: number
+        description:
+          type: string
+        humidity:
+          type: integer
+        windSpeed:
+          type: number
+        fetchedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateWeatherRequest:
+      type: object
+      required:
+        - cityName
+        - country
+      properties:
+        cityName:
+          type: string
+          example: London
+        country:
+          type: string
+          example: UK
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          example: admin@test.com
+        password:
+          type: string
+          example: password123
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        201:
+          description: User registered
+
+  /auth/login:
+    post:
+      summary: Login and receive JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        200:
+          description: JWT token returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /weather:
+    get:
+      summary: Get all weather records
+      responses:
+        200:
+          description: List of weather records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Weather"
+
+    post:
+      summary: Fetch and store weather (Protected)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWeatherRequest"
+      responses:
+        201:
+          description: Weather stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Weather"
+
+  /weather/{id}:
+    get:
+      summary: Get weather by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Weather object
+
+    put:
+      summary: Update weather (Protected)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Updated weather
+
+    delete:
+      summary: Delete weather (Protected)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+
+  /weather/latest/{cityName}:
+    get:
+      summary: Get latest weather for a city
+      parameters:
+        - name: cityName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Latest weather
